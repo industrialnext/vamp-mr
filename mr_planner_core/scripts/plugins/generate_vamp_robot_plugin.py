@@ -170,6 +170,7 @@ def write_plugin_sources(
     robot_header: Path,
     num_robots: int,
     link_mapping: Path | None = None,
+    extra_includes: Optional[List[str]] = None,
 ) -> Path:
     src_dir = out_dir / "plugin_src"
     src_dir.mkdir(parents=True, exist_ok=True)
@@ -190,6 +191,12 @@ def write_plugin_sources(
         '#include <mr_planner/backends/vamp_instance.h>',
         f'#include "{local_header.name}"',
     ]
+    if extra_includes:
+        # Copied beside plugin.cpp so the emitted build stays self-contained,
+        # same rule as the robot header and the link mapping.
+        for name in extra_includes:
+            shutil.copy2(name, src_dir / Path(name).name)
+            includes.append(f'#include "{Path(name).name}"')
     if mapping_include:
         # The robot struct is declared above; the specialization follows it.
         includes.append(mapping_include)
@@ -281,6 +288,13 @@ def main() -> int:
         help="Path to record in the env JSON as `vamp_plugin` instead of the .so "
         "this run builds (e.g. the installed location)",
     )
+    parser.add_argument(
+        "--extra-include",
+        action="append",
+        default=[],
+        help="Header included in the generated plugin TU after the robot header "
+        "(repeatable; e.g. a per-rig extern-template declaration header)",
+    )
     parser.add_argument("--robot-header", default="", help="Use an existing VAMP robot header (.hh) instead of running cricket")
 
     parser.add_argument("--spherized-urdf", default="", help="Path to spherized URDF (required when running cricket)")
@@ -367,6 +381,7 @@ def main() -> int:
         robot_header=header_path,
         num_robots=num_robots,
         link_mapping=Path(args.link_mapping).resolve() if args.link_mapping else None,
+        extra_includes=args.extra_include,
     )
     build_dir = out_dir / "build"
     build_dir.mkdir(parents=True, exist_ok=True)
