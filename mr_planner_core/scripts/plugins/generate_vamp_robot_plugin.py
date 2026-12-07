@@ -169,6 +169,7 @@ def write_plugin_sources(
     robot_struct: str,
     robot_header: Path,
     num_robots: int,
+    link_mapping: Path | None = None,
 ) -> Path:
     src_dir = out_dir / "plugin_src"
     src_dir.mkdir(parents=True, exist_ok=True)
@@ -176,14 +177,26 @@ def write_plugin_sources(
     # Copy the header locally so the plugin build is self-contained.
     local_header = src_dir / robot_header.name
     shutil.copy2(robot_header, local_header)
+    # The LinkMapping specialization must be visible before VampInstance<Robot>
+    # is instantiated in this TU, or setCollision resolves no link names.
+    mapping_include = ""
+    if link_mapping is not None:
+        shutil.copy2(link_mapping, src_dir / link_mapping.name)
+        mapping_include = f'#include "{link_mapping.name}"'
 
     plugin_cpp = src_dir / "plugin.cpp"
+    includes = [
+        '#include <mr_planner/backends/vamp_plugin_api.h>',
+        '#include <mr_planner/backends/vamp_instance.h>',
+        f'#include "{local_header.name}"',
+    ]
+    if mapping_include:
+        # The robot struct is declared above; the specialization follows it.
+        includes.append(mapping_include)
     plugin_cpp.write_text(
         "\n".join(
-            [
-                '#include <mr_planner/backends/vamp_plugin_api.h>',
-                '#include <mr_planner/backends/vamp_instance.h>',
-                f'#include "{local_header.name}"',
+            includes
+            + [
                 "",
                 "#include <new>",
                 "",
@@ -256,6 +269,12 @@ def main() -> int:
     )
 
     parser.add_argument("--robot-struct", default="", help="C++ struct name (defaults to sanitized env-name)")
+    parser.add_argument(
+        "--link-mapping",
+        default="",
+        help="LinkMapping header of this robot (.hh) the plugin must compile in, "
+        "so the engine's setCollision resolves link names",
+    )
     parser.add_argument("--robot-header", default="", help="Use an existing VAMP robot header (.hh) instead of running cricket")
 
     parser.add_argument("--spherized-urdf", default="", help="Path to spherized URDF (required when running cricket)")
@@ -341,6 +360,7 @@ def main() -> int:
         robot_struct=robot_struct,
         robot_header=header_path,
         num_robots=num_robots,
+        link_mapping=Path(args.link_mapping).resolve() if args.link_mapping else None,
     )
     build_dir = out_dir / "build"
     build_dir.mkdir(parents=True, exist_ok=True)
