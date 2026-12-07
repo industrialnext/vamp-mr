@@ -275,6 +275,12 @@ def main() -> int:
         help="LinkMapping header of this robot (.hh) the plugin must compile in, "
         "so the engine's setCollision resolves link names",
     )
+    parser.add_argument(
+        "--vamp-plugin-path",
+        default="",
+        help="Path to record in the env JSON as `vamp_plugin` instead of the .so "
+        "this run builds (e.g. the installed location)",
+    )
     parser.add_argument("--robot-header", default="", help="Use an existing VAMP robot header (.hh) instead of running cricket")
 
     parser.add_argument("--spherized-urdf", default="", help="Path to spherized URDF (required when running cricket)")
@@ -431,7 +437,7 @@ def main() -> int:
                 "move_group": args.move_group,
                 "robot_groups": robot_groups,
                 "hand_groups": hand_groups,
-                "vamp_plugin": str(plugin_lib),
+                "vamp_plugin": args.vamp_plugin_path.strip() or str(plugin_lib),
                 "base_transforms": base_transforms,
                 **header_meta,
             },
