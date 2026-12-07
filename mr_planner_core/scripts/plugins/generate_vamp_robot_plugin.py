@@ -28,8 +28,8 @@ def sanitize_cpp_identifier(name: str) -> str:
 
 
 def snake(name: str) -> str:
-    s1 = re.sub("(.)([A-Z][a-z]+)", r"\\1_\\2", name)
-    return re.sub("([a-z0-9])([A-Z])", r"\\1_\\2", s1).lower()
+    s1 = re.sub("(.)([A-Z][a-z]+)", r"\1_\2", name)
+    return re.sub("([a-z0-9])([A-Z])", r"\1_\2", s1).lower()
 
 
 def repeated_template(struct_name: str, count: int) -> str:
