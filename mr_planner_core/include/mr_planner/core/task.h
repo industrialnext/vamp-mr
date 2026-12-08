@@ -11,6 +11,26 @@ class ObjectNode;
 class SetCollisionNode;
 typedef std::shared_ptr<ObjectNode> ObjPtr;
 
+/// Request to allow or disallow collision checking between an object and a
+/// robot link, applied at the onset of the activity that carries it.
+class SetCollisionNode {
+public:
+    template<class Archive>
+    void serialize(Archive & ar, const unsigned int version)
+    {
+        ar & obj_name;
+        ar & link_name;
+        ar & allow;
+    }
+
+    SetCollisionNode() = default;
+    SetCollisionNode(const std::string &obj_name, const std::string &link_name, bool allow)
+        : obj_name(obj_name), link_name(link_name), allow(allow) {}
+    std::string obj_name;
+    std::string link_name;
+    bool allow;
+};
+
 /// One typed action of a single robot (e.g. pick, drop, handover, gripper).
 /// Holds start/end poses, type-1 edges (sequential order within the same
 /// robot) and type-2 edges (dependencies on other robots' activities), plus
@@ -141,26 +161,6 @@ public:
     bool fixed = false; // used to mark the object as fixed in the scene, e.g., for static objects
     std::shared_ptr<Activity> prev_detach;
     std::shared_ptr<Activity> next_attach;
-};
-
-/// Request to allow or disallow collision checking between an object and a
-/// robot link, applied at the onset of the activity that carries it.
-class SetCollisionNode {
-public:
-    template<class Archive>
-    void serialize(Archive & ar, const unsigned int version)
-    {
-        ar & obj_name;
-        ar & link_name;
-        ar & allow;
-    }
-
-    SetCollisionNode() = default;
-    SetCollisionNode(const std::string &obj_name, const std::string &link_name, bool allow) 
-        : obj_name(obj_name), link_name(link_name), allow(allow) {}
-    std::string obj_name;
-    std::string link_name;
-    bool allow;
 };
 
 
